@@ -72,7 +72,7 @@ func newServerWithAuth(ctx context.Context, specURL, baseURL string, apiAuth, sp
 	if err != nil {
 		return nil, 0, err
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "api-mcp", Version: "0.1.0"}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "api-mcp", Version: "0.2.0"}, nil)
 	paths := make([]string, 0)
 	for p := range doc.Paths.Map() {
 		paths = append(paths, p)

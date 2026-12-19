@@ -1,8 +1,8 @@
 # API documentation compatibility
 
-This guide describes the current source and locally built binaries. The published
-v0.1.0 release predates documentation-page discovery and configurable authentication.
-Use a current build for the behavior below.
+This guide describes v0.2.0 and the current source. The v0.1.0 release predates
+documentation-page discovery and configurable authentication. Use v0.2.0 or later
+for the behavior below.
 
 Compatibility depends on how a site exposes its OpenAPI contract, not just its
 branding. A renderer's own OpenAPI support does not guarantee that this server
