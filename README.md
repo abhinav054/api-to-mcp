@@ -7,6 +7,38 @@ HTTP operation as an MCP tool over stdin/stdout. Uses the official
 
 ## Install
 
+### Standalone binaries (no Go required)
+
+Download the binary for your operating system and CPU from
+[GitHub Releases](https://github.com/abhinav054/api-to-mcp/releases/latest).
+AMD64 is for Intel/AMD computers; ARM64 is for Apple Silicon and other ARM64
+computers. macOS downloads use the name `darwin`.
+
+For example, install the Linux AMD64 binary:
+
+```sh
+curl -fL https://github.com/abhinav054/api-to-mcp/releases/latest/download/api-to-mcp_linux_amd64 -o api-to-mcp
+chmod +x api-to-mcp
+./api-to-mcp --help
+```
+
+On macOS, download `api-to-mcp_darwin_arm64` for Apple Silicon or
+`api-to-mcp_darwin_amd64` for Intel, rename it to `api-to-mcp`, and run
+`chmod +x api-to-mcp`. On Windows, download the matching `.exe` file and rename
+it to `api-to-mcp.exe`. These binaries are unsigned; follow your organization's
+policy if the operating system requests approval to run them.
+
+Use the binary's absolute path in the Codex or Claude Code commands below.
+No Go toolchain or other runtime is needed. The release also includes
+`config.example.json` and `SHA256SUMS` for the binaries. Download the checksum
+file alongside your binary; on Linux, before renaming the binary, verify with:
+
+```sh
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+### Install from source (Go required)
+
 Requires Go 1.26.12 or later (Go's automatic toolchain download is supported).
 
 ```sh
