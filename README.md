@@ -164,6 +164,11 @@ a Mixpanel service-account configuration.
 
 ## Documentation pages
 
+See the [documentation provider compatibility guide](docs/compatibility.md) for
+Swagger UI, Redoc, Scalar, RapiDoc, Stoplight, ReadMe, Mintlify, GitBook, Postman,
+and custom sites, including tested examples, discovery limits, and direct-spec
+fallbacks.
+
 Use the same `--spec-url` flag or `spec_url` config field for documentation URLs:
 
 ```sh
