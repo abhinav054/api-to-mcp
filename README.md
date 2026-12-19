@@ -38,29 +38,6 @@ file alongside your binary; on Linux, before renaming the binary, verify with:
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-### Install from source (Go required)
-
-Requires Go 1.26.12 or later (Go's automatic toolchain download is supported).
-
-```sh
-go install github.com/abhinav054/api-to-mcp@latest
-```
-
-The executable is named `api-to-mcp` and is installed in `GOBIN`, or
-`$(go env GOPATH)/bin` when `GOBIN` is unset. Add that directory to `PATH`, or use
-its absolute path in your MCP client configuration. For a private repository,
-configure GitHub credentials and `GOPRIVATE=github.com/abhinav054/api-to-mcp` first.
-
-To build or install from a checkout:
-
-```sh
-make build    # bin/api-to-mcp
-make install  # installs into Go's bin directory
-```
-
-Without Make, use `go build -trimpath -o bin/api-to-mcp .` or `go install .`.
-On Windows the executable has the `.exe` extension.
-
 ## Connect to Codex and Claude Code
 
 Copy `config.example.json` to an absolute location such as
@@ -302,3 +279,26 @@ Builds standalone binaries for Linux, macOS, and Windows on AMD64 and ARM64 into
 binary to `api-to-mcp` (or `api-to-mcp.exe` on Windows), make it executable on
 Linux/macOS, place it on their `PATH`, and use the client configuration above.
 The binaries use `CGO_ENABLED=0` and require no C runtime installation.
+
+## Install from source (Go required)
+
+Requires Go 1.26.12 or later (Go's automatic toolchain download is supported).
+
+```sh
+go install github.com/abhinav054/api-to-mcp@latest
+```
+
+The executable is named `api-to-mcp` and is installed in `GOBIN`, or
+`$(go env GOPATH)/bin` when `GOBIN` is unset. Add that directory to `PATH`, or use
+its absolute path in your MCP client configuration. For a private repository,
+configure GitHub credentials and `GOPRIVATE=github.com/abhinav054/api-to-mcp` first.
+
+To build or install from a checkout:
+
+```sh
+make build    # bin/api-to-mcp
+make install  # installs into Go's bin directory
+```
+
+Without Make, use `go build -trimpath -o bin/api-to-mcp .` or `go install .`.
+On Windows the executable has the `.exe` extension.
