@@ -1,5 +1,9 @@
 # API authentication
 
+For every field's required/optional status, defaults, and client setup, see the
+[configuration reference](configuration.md). The examples below focus on choosing
+and combining authentication methods.
+
 Use a JSON configuration file with `--config /absolute/path/to/config.json`.
 `auth` applies to every API operation. Omit it, or set `{"type":"none"}`, for
 anonymous requests. `spec_auth` applies only when fetching the specification or

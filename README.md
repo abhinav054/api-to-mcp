@@ -40,6 +40,10 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 ## Connect to Codex and Claude Code
 
+Start with the [complete configuration reference](docs/configuration.md) for
+minimal working examples and every CLI flag, environment variable, JSON field,
+required/optional condition, default, and authentication/TLS setting.
+
 Copy `config.example.json` to an absolute location such as
 `/home/you/.config/api-to-mcp/config.json`, then set your real spec URL, API base
 URL, and authentication settings. The example reads a bearer token from
