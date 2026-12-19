@@ -1,6 +1,7 @@
 # api-to-mcp
 
-A Go binary that reads an OpenAPI 3.x JSON or YAML document and exposes every
+A Go binary that reads an OpenAPI 3.x JSON or YAML document, or discovers one
+from an API documentation page, and exposes every
 HTTP operation as an MCP tool over stdin/stdout. Uses the official
 [Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk) and
 [kin-openapi](https://github.com/getkin/kin-openapi).
@@ -64,7 +65,8 @@ On Windows the executable has the `.exe` extension.
 
 Copy `config.example.json` to an absolute location such as
 `/home/you/.config/api-to-mcp/config.json`, then set your real spec URL, API base
-URL, and bearer token. Both clients can use the same file. Keep it private
+URL, and authentication settings. The example reads a bearer token from
+`API_TOKEN`; export that variable before starting your client. Both clients can use the same file. Keep it private
 (`chmod 600 /home/you/.config/api-to-mcp/config.json` on Linux/macOS).
 
 Replace the executable and config paths below with your absolute paths.
@@ -125,13 +127,15 @@ it with `env_vars = ["OPENAPI_AUTH_TOKEN"]` in the server's TOML table. Claude
 Code subprocesses inherit the environment of the Claude process. Restart the
 client after changing its environment.
 
-The spec URL identifies the actual OpenAPI document, not an HTML documentation
-page. `--base-url` overrides the API server URL. If omitted, the first top-level
+The source URL can identify an OpenAPI document or an HTML documentation page.
+`--base-url` overrides the API server URL. If omitted, the first top-level
 `servers` entry is used, with variable defaults substituted; relative URLs resolve
 against the spec URL. Without a servers entry, the spec origin is used.
-The same bearer token is sent when fetching the spec and calling the API.
+Structured `auth` applies only to API calls; `spec_auth` authenticates spec and
+documentation requests separately. Legacy `auth_token` retains its shared-token
+behavior for compatibility.
 
-Alternatively, use `--config /path/to/config.json`:
+Alternatively, use `--config /path/to/config.json` (legacy bearer configuration):
 
 ```json
 {
@@ -147,7 +151,7 @@ variables over command-line tokens, which can appear in process listings.
 
 | Flag | Environment | Purpose |
 | --- | --- | --- |
-| `--spec-url` | `OPENAPI_SPEC_URL` | Required document URL |
+| `--spec-url` | `OPENAPI_SPEC_URL` | Required OpenAPI or documentation page URL |
 | `--base-url` | `OPENAPI_BASE_URL` | Optional API base override |
 | `--auth-token` | `OPENAPI_AUTH_TOKEN` | Optional bearer token |
 | `--config` | — | Optional JSON configuration file |
@@ -156,6 +160,65 @@ variables over command-line tokens, which can appear in process listings.
 The binary reserves stdout for MCP protocol messages and writes diagnostics to
 stderr. It fetches the spec once at startup; restart to refresh tools. Ctrl-C or
 SIGTERM shuts down the server.
+
+## Authentication
+
+Configure authentication in your JSON config file. Credentials can be literal
+values or environment references, and are never included in MCP tool definitions.
+
+| Method | Configuration |
+| --- | --- |
+| Anonymous | `auth.type: "none"` or omit auth |
+| Bearer / supplied OAuth, OIDC, JWT access tokens | `auth.type: "bearer"` |
+| HTTP Basic / service accounts | `auth.type: "basic"` |
+| API keys in headers, query parameters, or cookies | `auth.type: "api_key"` |
+| Custom authorization schemes and header sets | `auth.type: "custom"` |
+| OAuth 2.0 client credentials | `auth.type: "oauth2"` |
+| OAuth 2.0 refresh token with renewal | `auth.type: "oauth2"`, `grant_type: "refresh_token"` |
+| Mutual TLS and custom trust roots | `tls.cert_file`, `tls.key_file`, `tls.ca_file` |
+
+Use `additional_auth` to combine methods, or `security_auth` to match credentials
+to OpenAPI scheme names and honor per-operation AND/OR requirements and public
+operations. `spec_auth` and `spec_tls` keep documentation credentials separate
+from API credentials. Existing `--auth-token` and `OPENAPI_AUTH_TOKEN` still work.
+
+See [authentication examples and limitations](docs/authentication.md), including
+a Mixpanel service-account configuration.
+
+## Documentation pages
+
+Use the same `--spec-url` flag or `spec_url` config field for documentation URLs:
+
+```sh
+./bin/api-to-mcp --spec-url 'https://docs.deploymate.info/#/api' \
+  --base-url 'https://YOUR_DEPLOYMATE_HOST/apis/v1'
+```
+
+Provide `OPENAPI_AUTH_TOKEN` through your MCP client's environment, or use the
+`auth_token` config field, for authenticated API calls. Replace the API base
+with your actual DeployMate host. This page publishes `openapi.json`; discovery
+loads its 25 operations without an LLM, browser automation, or installed-agent
+credentials. Existing direct JSON/YAML URLs continue to work.
+
+Discovery supports:
+
+- OpenAPI download links and Redoc `spec-url` attributes.
+- Swagger UI `url`/`configUrl` settings, including `urls` arrays in JSON configs.
+- Embedded JSON OpenAPI documents and JSON `spec` objects in Swagger UI scripts.
+- Conventional `openapi.json`, `openapi.yaml`, `openapi.yml`, `swagger.json`, and
+  `/v3/api-docs` locations for single-page documentation apps.
+- Spec URLs in up to four same-origin JavaScript bundles, read as text.
+
+The loader removes hash routes such as `#/api`, resolves relative URLs, and uses
+the discovered spec's location when resolving its server URL. It fetches at most
+16 URLs and 32 MiB in total, with an 8 MiB per-document limit. Discovered URLs
+must have the same scheme and host as the supplied URL; redirects are not
+followed. For a spec hosted on another origin, supply its URL directly.
+
+JavaScript is never executed. Prose-only reference pages and dynamically computed
+schemas are not converted into guessed routes; discovery returns an actionable
+error if no machine-readable contract is found. No LLM fallback or access to
+Codex/Claude credentials is needed or implemented.
 
 ## Tool mapping
 
@@ -203,9 +266,9 @@ For an operation accepting a JSON body:
 OpenAPI 3.x only; Swagger 2.0 must first be converted. External `$ref` documents
 are disabled; bundle them into the main document. Spec and response bodies are
 limited to 8 MiB. Redirects are not followed, so credentials are never forwarded
-to a redirect destination. Authentication currently uses a single configured
-bearer token; OAuth flows and automatic API-key/security-scheme negotiation are
-not implemented. Path/operation-level `servers` overrides are ignored in favor
+to a redirect destination. Authentication supports the configured methods listed
+above; provider-specific signing and interactive browser sign-in are not
+implemented. Path/operation-level `servers` overrides are ignored in favor
 of the configured base or top-level server. Parameter `content` definitions and
 matrix/label serialization are rejected at startup with an operation-specific
 error. Multipart encoding overrides and custom upload filenames are not supported.
@@ -222,7 +285,11 @@ go vet ./...
 
 Integration tests use a local HTTP API and an MCP client to verify discovery,
 authentication, request forwarding, recursive schemas, invalid arguments, base
-URL overrides, HTTP errors, and redirect handling.
+URL overrides, HTTP errors, and redirect handling. Documentation discovery tests
+cover SPA pages, linked/embedded specs, Swagger/Redoc configuration, relative
+URLs, cross-origin restrictions, and request limits. Authentication tests cover
+all supported methods, combined/named credentials, OAuth caching and refresh
+rotation, secret isolation, invalid settings, and mutual TLS/server trust.
 
 ## Distribution builds
 

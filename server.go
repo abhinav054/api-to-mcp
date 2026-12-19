@@ -38,37 +38,21 @@ func httpURL(raw string) (*url.URL, error) {
 }
 
 func newServer(ctx context.Context, specURL, baseURL, token string, client *http.Client) (*mcp.Server, int, error) {
-	location, err := httpURL(specURL)
-	if err != nil {
-		return nil, 0, err
-	}
-	req, err := http.NewRequestWithContext(ctx, "GET", location.String(), nil)
-	if err != nil {
-		return nil, 0, err
-	}
+	auth := requestAuth{}
 	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		var err error
+		auth, err = compileAuth(ctx, AuthConfig{Type: "bearer", Token: token}, client)
+		if err != nil {
+			return nil, 0, err
+		}
 	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, 0, fmt.Errorf("fetch spec: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, 0, fmt.Errorf("fetch spec: HTTP %d", resp.StatusCode)
-	}
-	data, err := readLimited(resp.Body)
+	return newServerWithAuth(ctx, specURL, baseURL, auth, auth, nil, nil, client, client)
+}
+
+func newServerWithAuth(ctx context.Context, specURL, baseURL string, apiAuth, specAuth requestAuth, named map[string]requestAuth, configs map[string]AuthConfig, apiClient, specClient *http.Client) (*mcp.Server, int, error) {
+	doc, location, err := loadDocumentWithAuth(ctx, specURL, specAuth, specClient)
 	if err != nil {
 		return nil, 0, err
-	}
-	loader := openapi3.NewLoader()
-	loader.Context = ctx
-	doc, err := loader.LoadFromDataWithPath(data, location)
-	if err != nil {
-		return nil, 0, fmt.Errorf("parse OpenAPI: %w", err)
-	}
-	if !strings.HasPrefix(doc.OpenAPI, "3.") || doc.Paths == nil {
-		return nil, 0, fmt.Errorf("an OpenAPI 3.x document with paths is required")
 	}
 	if baseURL == "" {
 		baseURL = "/"
@@ -105,7 +89,14 @@ func newServer(ctx context.Context, specURL, baseURL, token string, client *http
 		sort.Strings(methods)
 		for _, method := range methods {
 			op := item.GetOperation(method)
-			route, err := makeRoute(doc, item, op, method, path, base, token, client)
+			selected := apiAuth
+			if len(named) > 0 {
+				selected, err = operationAuth(doc, op, named, configs)
+				if err != nil {
+					return nil, 0, fmt.Errorf("%s %s: %w", method, path, err)
+				}
+			}
+			route, err := makeRoute(doc, item, op, method, path, base, selected, apiClient)
 			if err != nil {
 				return nil, 0, fmt.Errorf("%s %s: %w", method, path, err)
 			}
@@ -135,12 +126,13 @@ func newServer(ctx context.Context, specURL, baseURL, token string, client *http
 }
 
 type route struct {
-	method, path, token, media string
-	base                       *url.URL
-	client                     *http.Client
-	params                     []*openapi3.Parameter
-	schema                     map[string]any
-	validator                  *jsonschema.Resolved
+	method, path, media string
+	auth                requestAuth
+	base                *url.URL
+	client              *http.Client
+	params              []*openapi3.Parameter
+	schema              map[string]any
+	validator           *jsonschema.Resolved
 }
 
 func object() map[string]any {
@@ -154,8 +146,8 @@ func property(s map[string]any, name string, value any, required bool) {
 	}
 }
 
-func makeRoute(doc *openapi3.T, item *openapi3.PathItem, op *openapi3.Operation, method, path string, base *url.URL, token string, client *http.Client) (*route, error) {
-	r := &route{method: method, path: path, base: base, token: token, client: client, schema: object()}
+func makeRoute(doc *openapi3.T, item *openapi3.PathItem, op *openapi3.Operation, method, path string, base *url.URL, auth requestAuth, client *http.Client) (*route, error) {
+	r := &route{method: method, path: path, base: base, auth: auth, client: client, schema: object()}
 	// Operation parameters override path-level parameters.
 	merged := map[string]*openapi3.Parameter{}
 	for _, list := range []openapi3.Parameters{item.Parameters, op.Parameters} {
@@ -461,8 +453,8 @@ func (r *route) call(ctx context.Context, request *mcp.CallToolRequest) (*mcp.Ca
 	if body != nil {
 		req.Header.Set("Content-Type", contentType)
 	}
-	if r.token != "" {
-		req.Header.Set("Authorization", "Bearer "+r.token)
+	if err := r.auth.prepare(req); err != nil {
+		return failure(fmt.Errorf("authentication failed: %w", err))
 	}
 	resp, err := r.client.Do(req)
 	if err != nil {
