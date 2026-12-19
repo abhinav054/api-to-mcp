@@ -1,0 +1,7 @@
+/bin/
+/dist/
+/config.json
+.env
+.env.*
+/coverage.out
+*.test
