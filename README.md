@@ -1,10 +1,57 @@
-# api-to-mcp
+# API to MCP Converter — OpenAPI to MCP Server in Go
 
-A Go binary that reads an OpenAPI 3.x JSON or YAML document, or discovers one
-from an API documentation page, and exposes every
-HTTP operation as an MCP tool over stdin/stdout. Uses the official
+**api-to-mcp converts an OpenAPI 3.x API into a Model Context Protocol (MCP)
+server for AI assistants.** Give it an OpenAPI JSON/YAML URL or a supported API
+documentation page, and it exposes the API's HTTP operations as MCP tools over
+stdin/stdout. Connect existing REST APIs to Codex or Claude Code without writing
+a separate MCP server for each API.
+
+This Go command-line tool uses the official
 [Go MCP SDK](https://github.com/modelcontextprotocol/go-sdk) and
-[kin-openapi](https://github.com/getkin/kin-openapi).
+[kin-openapi](https://github.com/getkin/kin-openapi). Standalone binaries are
+available for Linux, macOS, and Windows; Go is only required to build from source.
+
+## What can you convert to MCP?
+
+| Input or capability | Support |
+| --- | --- |
+| OpenAPI to MCP | OpenAPI 3.x JSON and YAML documents at reachable URLs |
+| REST API to MCP | APIs described by a bundled OpenAPI 3.x contract |
+| Swagger UI to MCP | Discoverable OpenAPI 3.x sources; Swagger 2.0 needs conversion first |
+| API documentation to MCP | Supported static spec links and embedded contracts; see [compatibility](docs/compatibility.md) |
+| MCP clients | stdio configuration examples for Codex and Claude Code |
+| API authentication | Bearer tokens, Basic auth, API keys, OAuth 2.0, custom headers, and mutual TLS |
+
+The converter reads the API contract, creates tool names and input schemas, and
+forwards tool calls to your API. It does not generate routes from prose or run
+an LLM to guess how an API works. Every declared operation is exposed, including
+writes and deletes; use a spec containing only operations you want agents to call.
+
+## Quick start: convert an OpenAPI API to MCP
+
+1. [Download a release binary](https://github.com/abhinav054/api-to-mcp/releases/latest)
+   for your operating system and make it executable on Linux/macOS.
+2. Obtain a reachable OpenAPI 3.x JSON or YAML URL for your API.
+3. Configure your MCP client to launch the binary with that URL:
+
+```json
+{
+  "mcpServers": {
+    "my-api": {
+      "command": "/absolute/path/to/api-to-mcp",
+      "args": ["--spec-url", "https://api.example.com/openapi.json"]
+    }
+  }
+}
+```
+
+This is a Claude Code `.mcp.json` example; replace the executable path and example
+URL with your own. The client starts the server automatically. For authenticated
+APIs, use the [configuration reference](docs/configuration.md).
+
+**Documentation:** [API to MCP walkthrough and FAQ](docs/api-to-mcp-guide.md) ·
+[Configuration](docs/configuration.md) · [Authentication](docs/authentication.md) ·
+[Documentation compatibility](docs/compatibility.md)
 
 ## Install
 

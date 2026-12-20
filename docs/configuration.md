@@ -1,4 +1,4 @@
-# Configuration reference
+# API to MCP configuration reference
 
 Applies to api-to-mcp v0.2.0. This reference lists the binary's CLI flags,
 environment variables, and JSON fields. Client settings for launching the binary
@@ -328,3 +328,7 @@ options currently change them. There are no built-in retry, route-filter, HTTP
 transport, port, or TLS-verification-disable settings. Every declared operation
 becomes a tool. stdout carries MCP messages; stderr carries diagnostics. Full
 functional limits are in the [README](../README.md#scope).
+
+## Related documentation
+
+[API to MCP overview](../README.md) · [Conversion guide and FAQ](api-to-mcp-guide.md)

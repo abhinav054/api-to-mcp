@@ -1,4 +1,4 @@
-# API authentication
+# API to MCP authentication
 
 For every field's required/optional status, defaults, and client setup, see the
 [configuration reference](configuration.md). The examples below focus on choosing
@@ -259,3 +259,7 @@ possible proprietary protocol. HTTP Digest, NTLM/Kerberos, AWS SigV4, MAC/HMAC
 request signing, signed JWT client assertions, DPoP, and custom challenge-response
 flows require provider-specific adapters and are not implemented. A fixed custom
 header cannot substitute for a signature that must be computed per request.
+
+## Related documentation
+
+[API to MCP overview](../README.md) · [Conversion guide and FAQ](api-to-mcp-guide.md)

@@ -1,4 +1,4 @@
-# API documentation compatibility
+# OpenAPI and API documentation to MCP compatibility
 
 This guide describes v0.2.0 and the current source. The v0.1.0 release predates
 documentation-page discovery and configurable authentication. Use v0.2.0 or later
@@ -97,3 +97,7 @@ implemented methods and separate credentials for private documentation.
 4. Restart the MCP client/server to reload the contract. Check stderr for parser
    errors and the number of registered tools. Tool listing validates discovery;
    it does not prove that authenticated API execution succeeds.
+
+## Related documentation
+
+[API to MCP overview](../README.md) · [Conversion guide and FAQ](api-to-mcp-guide.md)
